@@ -24,8 +24,6 @@
 
   #snow { position: fixed; inset: 0; z-index: 2; pointer-events: none; }
 
-  #heart-photos { position: fixed; inset: 0; pointer-events: none; }
-
   /* Стартовый экран */
   #start-screen {
     position: fixed; inset: 0; z-index: 100;
@@ -75,9 +73,9 @@
     position: absolute;
     display: flex; flex-direction: column;
     align-items: center; justify-content: center;
-    gap: clamp(10px, 2vh, 22px);
+    gap: clamp(12px, 2.2vh, 24px);
     opacity: 0;
-    transform: scale(0.85) translateY(20px);
+    transform: scale(0.9) translateY(15px);
     transition: opacity 0.55s ease, transform 0.55s ease;
     text-align: center;
     padding: 0 16px;
@@ -88,14 +86,21 @@
     opacity: 1;
     transform: scale(1) translateY(0);
   }
+
+  /* Фото целиком в рамке, без обрезки */
   .slide img {
-    width: min(90vw, 700px);
-    height: min(60vh, 520px);
-    object-fit: cover;
+    display: block;
+    width: auto;
+    height: auto;
+    max-width: min(88vw, 700px);
+    max-height: 58vh;
+    object-fit: contain;
     border-radius: clamp(14px, 3vw, 20px);
     box-shadow: 0 0 40px rgba(255, 215, 0, 0.5), 0 0 80px rgba(255, 107, 107, 0.3);
-    border: 2px solid rgba(255, 255, 255, 0.2);
+    border: 3px solid rgba(255, 255, 255, 0.35);
+    background: rgba(0, 0, 0, 0.25);
   }
+
   .slide p {
     font-size: clamp(17px, 4vw, 32px);
     font-weight: bold;
@@ -111,13 +116,9 @@
 
   /* Финальный слайд */
   .slide.final p {
-    font-size: clamp(24px, 8vw, 68px);
-    line-height: 1.15;
+    font-size: clamp(26px, 8vw, 68px);
+    line-height: 1.2;
     text-shadow: 0 0 25px #ff6b6b, 0 0 50px #ffd700, 0 0 80px #ff9ff3;
-    transition: font-size 0.8s ease;
-  }
-  .slide.final.heart-mode p {
-    font-size: clamp(14px, 4vw, 28px);
   }
 
   #restart {
@@ -144,7 +145,6 @@
 <div id="bg"></div>
 <canvas id="fireworks"></canvas>
 <canvas id="snow"></canvas>
-<div id="heart-photos"></div>
 
 <div id="start-screen">
   <h1>✨ С Новым годом! ✨</h1>
@@ -181,7 +181,7 @@
   <div class="slide"><img src="photo27.jpg" loading="lazy" alt=""><p>Ты — моя главная удача</p></div>
   <div class="slide"><img src="photo28.jpg" loading="lazy" alt=""><p>Я хочу, чтобы следующий год был таким же — с тобой</p></div>
   <div class="slide"><img src="photo29.jpg" loading="lazy" alt=""><p>Ты — лучшее, что было, есть и будет 💛</p></div>
-  <div class="slide final" id="final-slide"><p>🎄 С Новым годом,<br>любимая ❤️</p></div>
+  <div class="slide final"><p>🎄 С Новым годом,<br>любимая ❤️</p></div>
 </div>
 
 <button id="restart">🔄 Ещё раз</button>
@@ -341,7 +341,6 @@ function startFireworks() {
   }, isMobile ? 450 : 350);
   for (let i = 0; i < 3; i++) setTimeout(createRocket, i * 120);
   drawFireworks();
-  // Работает до вызова stopFireworks() — салют идёт всю финальную фазу
 }
 
 function stopFireworks() {
@@ -351,77 +350,6 @@ function stopFireworks() {
   fwCtx.clearRect(0, 0, fwCanvas.width, fwCanvas.height);
   rockets = [];
   particles = [];
-}
-
-/* ==================== СЕРДЦЕ ИЗ ФОТО ==================== */
-function showHeartScene() {
-  const finalSlide = document.getElementById('final-slide');
-  finalSlide.classList.add('heart-mode');
-
-  const container = document.getElementById('heart-photos');
-  container.innerHTML = '';
-
-  const cx = innerWidth / 2;
-  const cy = innerHeight / 2;
-  const heartScale = Math.min(innerWidth * 0.4, innerHeight * 0.33);
-  const photoSize = heartScale * 0.22;
-  const numPhotos = 29;
-
-  const photos = [];
-
-  for (let i = 0; i < numPhotos; i++) {
-    const t = (i / numPhotos) * Math.PI * 2;
-    const hx = 16 * Math.pow(Math.sin(t), 3);
-    const hy_math = 13 * Math.cos(t) - 5 * Math.cos(2*t) - 2 * Math.cos(3*t) - Math.cos(4*t);
-    const hy = -hy_math - 3; // CSS-координаты, центрированные
-
-    const offsetX = (hx / 16) * heartScale;
-    const offsetY = (hy / 16) * heartScale;
-
-    const photo = document.createElement('img');
-    photo.src = `photo${i + 1}.jpg`;
-    photo.alt = '';
-    photo.style.cssText = `
-      position: fixed;
-      left: 50%;
-      top: 50%;
-      width: ${photoSize}px;
-      height: ${photoSize}px;
-      object-fit: cover;
-      border-radius: 50%;
-      border: 2px solid rgba(255, 255, 255, 0.6);
-      box-shadow: 0 0 15px rgba(255, 215, 0, 0.8), 0 0 30px rgba(255, 107, 107, 0.5);
-      transform: translate(-50%, -50%) scale(0);
-      opacity: 0;
-      transition: transform 0.8s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.5s ease;
-      z-index: 8;
-      pointer-events: none;
-    `;
-    photo.dataset.offsetX = offsetX;
-    photo.dataset.offsetY = offsetY;
-
-    container.appendChild(photo);
-    photos.push(photo);
-  }
-
-  // Даём браузеру отрисовать стартовое состояние, потом запускаем анимацию
-  requestAnimationFrame(() => {
-    requestAnimationFrame(() => {
-      photos.forEach((photo, i) => {
-        setTimeout(() => {
-          const ox = photo.dataset.offsetX;
-          const oy = photo.dataset.offsetY;
-          photo.style.transform = `translate(calc(-50% + ${ox}px), calc(-50% + ${oy}px)) scale(1)`;
-          photo.style.opacity = '1';
-        }, i * 50);
-      });
-    });
-  });
-}
-
-function hideHeartScene() {
-  document.getElementById('final-slide').classList.remove('heart-mode');
-  document.getElementById('heart-photos').innerHTML = '';
 }
 
 /* ==================== ЛОГИКА СЛАЙДОВ ==================== */
@@ -435,37 +363,25 @@ const restartBtn = document.getElementById('restart');
 let currentSlide = 0;
 let slideTimer = null;
 
-const SLIDE_DURATION = 5000;        // 5 сек на фото
-const FINAL_TEXT_DURATION = 15000;  // 15 сек текста + салют
-const HEART_HOLD_DURATION = 15000;  // 15 сек сердце + салют
+const SLIDE_DURATION = 5000;       // 5 сек на фото
+const FINAL_DURATION = 20000;      // 20 сек финал с салютом
 
 function showSlide(index) {
   slides.forEach((s, i) => s.classList.toggle('show', i === index));
 }
 
 function playNextSlide() {
-  if (currentSlide >= slides.length) return;
-
-  showSlide(currentSlide);
-  const isFinal = slides[currentSlide].classList.contains('final');
-
-  if (isFinal) {
-    currentSlide++;
-    startFireworks();
-    // Фаза 1: текст + салют 15 сек
-    slideTimer = setTimeout(() => {
-      // Фаза 2: фото слетаются в сердце
-      showHeartScene();
-      // Фаза 3: сердце держится 15 сек, потом кнопка
-      slideTimer = setTimeout(() => {
-        restartBtn.style.display = 'block';
-      }, HEART_HOLD_DURATION);
-    }, FINAL_TEXT_DURATION);
+  if (currentSlide >= slides.length) {
+    restartBtn.style.display = 'block';
     return;
   }
+  showSlide(currentSlide);
+  const isFinal = slides[currentSlide].classList.contains('final');
+  if (isFinal) startFireworks();
 
+  const duration = isFinal ? FINAL_DURATION : SLIDE_DURATION;
   currentSlide++;
-  slideTimer = setTimeout(playNextSlide, SLIDE_DURATION);
+  slideTimer = setTimeout(playNextSlide, duration);
 }
 
 startBtn.addEventListener('click', () => {
@@ -482,7 +398,6 @@ startBtn.addEventListener('click', () => {
 restartBtn.addEventListener('click', () => {
   clearTimeout(slideTimer);
   stopFireworks();
-  hideHeartScene();
   slides.forEach(s => s.classList.remove('show'));
   currentSlide = 0;
   restartBtn.style.display = 'none';
